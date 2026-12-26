@@ -8,15 +8,15 @@ button{background:#3a2f18;cursor:pointer}p{margin:0;min-height:1.5em;color:#c9a3
 <script>
 const f=document.getElementById('f'),k=document.getElementById('k'),m=document.getElementById('m'),N=600000
 let box=null;const load=()=>box||(box=fetch('game.bin').then(r=>{if(!r.ok)throw new Error('net');return r.arrayBuffer()}))
-async function enter(pw,quiet){
+async function enter(pw){
  try{m.textContent='여는 중…';const b=new Uint8Array(await load()),base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey'])
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.subarray(0,16),iterations:N,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
-  let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(16,28)},key,b.subarray(28))}catch(e){m.textContent=quiet?'':'비밀번호가 달라요';if(quiet)try{localStorage.removeItem('gate.pw')}catch(e){};return}
-  try{localStorage.setItem('gate.pw',pw)}catch(e){}
+  let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(16,28)},key,b.subarray(28))}catch(e){m.textContent='비밀번호가 달라요';k.value='';return}
   const html=new TextDecoder().decode(plain);document.open();document.write(html);document.close()
  }catch(e){box=null;m.textContent='불러오지 못했어요. 다시 눌러 주세요'}
 }
 f.addEventListener('submit',e=>{e.preventDefault();if(k.value)enter(k.value)})
-load().catch(()=>{});let saved=null;try{saved=localStorage.getItem('gate.pw')}catch(e){}
-if(saved)enter(saved,true)
+// 비밀번호를 기기에 남기지 않는다. 예전 판이 남긴 것도 지운다. 열 때마다 다시 묻는다.
+try{localStorage.removeItem('gate.pw')}catch(e){}
+load().catch(()=>{})
 </script></body></html>
